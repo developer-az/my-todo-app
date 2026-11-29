@@ -141,9 +141,13 @@
             const action = event.target.closest('[data-action]');
             if (!action) return;
             const name = action.getAttribute('data-action');
+            if (name === 'edit') {
+                // startEdit renders the edit box itself; rendering again would replace it.
+                if (this.editingId !== id) this.startEdit(id);
+                return;
+            }
             if (name === 'toggle') this.app.toggleTodo(id);
             if (name === 'delete') this.app.deleteTodo(id);
-            if (name === 'edit') this.startEdit(id);
             if (name === 'timer') {
                 const todo = this.app.getTodo(id);
                 if (todo && todo.startTime) this.app.stopTimer(id);
