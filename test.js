@@ -174,6 +174,31 @@ console.log('\n9. Persistence round-trip');
     assertEqual(restored.nextId, 2, 'preserves nextId');
 }
 
+console.log('\n9b. Two tabs sharing the same storage');
+{
+    const storage = new SmartTodoApp.MemoryStorage();
+    const tabOne = new SmartTodoApp(storage);
+    const tabTwo = new SmartTodoApp(storage);
+    tabOne.addTodo('From tab one');
+    tabTwo.reload();
+    assertEqual(tabTwo.todos.length, 1, 'reload picks up a task saved by another tab');
+    const second = tabTwo.addTodo('From tab two');
+    assertEqual(second.id, 2, 'reload picks up the next id');
+    tabOne.reload();
+    assertDeepEqual(tabOne.todos.map((t) => t.text), ['From tab two', 'From tab one'], 'neither tab loses the other tab\'s task');
+
+    Object.values(SmartTodoApp.STORAGE_KEYS).forEach((key) => storage.removeItem(key));
+    tabOne.reload();
+    assertEqual(tabOne.todos.length, 0, 'reload empties the list when storage was cleared');
+    assertEqual(tabOne.nextId, 1, 'reload resets nextId when storage was cleared');
+
+    const stale = new SmartTodoApp.MemoryStorage();
+    stale.setItem('smart-todos', JSON.stringify([{ id: 9, text: 'nine' }]));
+    stale.setItem('smart-nextId', '3');
+    const app = new SmartTodoApp(stale);
+    assertEqual(app.nextId, 10, 'a stale saved nextId cannot reuse an existing id');
+}
+
 console.log('\n10. Export / import');
 {
     const app = createApp();

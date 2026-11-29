@@ -587,10 +587,9 @@
                     const parsed = JSON.parse(stored);
                     if (Array.isArray(parsed)) {
                         this.todos = parsed.map((todo, index) => this.normalizeTodo(todo, index + 1));
-                        this.nextId = storedNextId ? parseInt(storedNextId, 10) : this.getNextId();
-                        if (!Number.isFinite(this.nextId) || this.nextId <= 0) {
-                            this.nextId = this.getNextId();
-                        }
+                        const savedNextId = storedNextId ? parseInt(storedNextId, 10) : 0;
+                        // Never hand out an id that a stored task already uses.
+                        this.nextId = Math.max(Number.isFinite(savedNextId) ? savedNextId : 0, this.getNextId());
                     }
                 }
                 if (storedInsights) {
@@ -611,6 +610,18 @@
             }
         }
 
+        /** Re-read everything from storage, e.g. after another tab saved. */
+        reload() {
+            this.todos = [];
+            this.nextId = 1;
+            this.insights = {
+                totalCompleted: 0,
+                totalTime: 0,
+                productivityScore: 0
+            };
+            this.loadTodos();
+        }
+
         getNextId() {
             if (this.todos.length === 0) {
                 return 1;
@@ -620,6 +631,7 @@
     }
 
     SmartTodoApp.MemoryStorage = MemoryStorage;
+    SmartTodoApp.STORAGE_KEYS = STORAGE_KEYS;
     SmartTodoApp.CATEGORIES = CATEGORIES;
     SmartTodoApp.PRIORITIES = PRIORITIES;
     return SmartTodoApp;

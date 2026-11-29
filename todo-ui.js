@@ -98,6 +98,7 @@
             document.getElementById('analyticsOverlay').addEventListener('click', (event) => {
                 if (event.target.id === 'analyticsOverlay') this.hideInsights();
             });
+            window.addEventListener('storage', (event) => this.onStorageChange(event));
             document.addEventListener('keydown', (event) => {
                 if (event.key === 'Escape') this.hideInsights();
                 if (event.key === '/' && event.target.tagName !== 'INPUT' && event.target.tagName !== 'TEXTAREA') {
@@ -105,6 +106,21 @@
                     document.getElementById('searchInput').focus();
                 }
             });
+        }
+
+        // Another tab changed the saved data. Without this, the next save from
+        // this tab would overwrite that tab's changes with a stale list.
+        onStorageChange(event) {
+            if (event.storageArea !== localStorage) return;
+            if (event.key === 'theme') {
+                this.setupTheme();
+                return;
+            }
+            const keys = Object.values(SmartTodoApp.STORAGE_KEYS);
+            if (event.key !== null && keys.indexOf(event.key) === -1) return;
+            this.app.reload();
+            // An open edit box re-renders the list itself when it closes.
+            if (this.editingId === null) this.render();
         }
 
         setupTheme() {
